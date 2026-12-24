@@ -8,22 +8,44 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="GOALWORKS" />
+    <meta name="author" content="Banx Games — made by banx85 (Banxc)" />
+    <meta name="copyright" content="© 2026 Banx Games. All rights reserved." />
     <title>GOALWORKS</title>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="assets/branding/pwa/icon-192.png" />
     <link rel="apple-touch-icon" href="assets/branding/pwa/apple-touch-icon-180.png" />
-    <link rel="stylesheet" href="styles/app.css" />
+    <link rel="preload" href="assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+    
+    <link rel="stylesheet" href="styles/app.css" onload="window.dispatchEvent(new Event('resize'))" onerror="setTimeout(this.replaceWith.bind(this), 3000, this.cloneNode())" />
   </head>
-  <body>
+  <body class="first">
     <canvas id="game" aria-label="GOALWORKS"></canvas>
+    
+    <img class="studio" src="assets/img_opt/studio/studioLogo.webp" alt="Banx Games" onerror="this.remove()" />
+    <script>
+      window.addEventListener('error', (e) => {
+        if (e.target?.tagName !== 'SCRIPT' || !e.target.src.startsWith(location.origin)) return;
+        const again = performance.getEntriesByType?.('navigation')[0]?.type === 'reload';
+        document.body.insertAdjacentHTML('beforeend', '<p class="waiting">Waiting for the internet. GOALWORKS keeps trying.</p>');
+        setTimeout(() => location.reload(), again ? 15000 : 4000);
+      }, true);
+    </script>
     <script type="module" src="app.js"></script>
     <script>
-      // Installable web app: only when served over http(s), so opening the
-      // file straight from the PC keeps working.
       if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('sw.js').catch((e) => console.warn('service worker not registered', e));
-        });
+        let kept = false;
+        let tries = 0;
+        const keep = () => {
+          if (kept) return;
+          kept = true;
+          navigator.serviceWorker.register('sw.js').then(
+            (reg) => reg.installing && reg.installing.addEventListener('statechange', (e) => e.target.state === 'redundant' && again()),
+            (e) => (console.warn('service worker not registered', e), again()),
+          );
+        };
+        const again = () => tries < 6 && setTimeout(() => ((kept = false), keep()), 15000 * ++tries);
+        window.addEventListener('game:pictures', keep);
+        window.addEventListener('load', () => setTimeout(keep, 45000)); // (whatever happens)
       }
     </script>
   </body>
